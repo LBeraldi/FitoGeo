@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserMode {
+  OWNER
+  AGRONOMIST
+}
+
+enum IdentificationCategory {
+  FLORA
+  FAUNA
+  PEST
+  PATHOGEN
+}
+
+enum ConservationStatus {
+  LEAST_CONCERN
+  NEAR_THREATENED
+  VULNERABLE
+  ENDANGERED
+  CRITICALLY_ENDANGERED
+  EXTINCT_IN_WILD
+  EXTINCT
+  NOT_EVALUATED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  password     String
+  googleId     String?  @unique
+  avatarUrl    String?
+  authProvider String   @default("password")
+  lastLoginAt  DateTime?
+  mode         UserMode @default(OWNER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  identifications Identification[]
+  chatSessions    ChatSession[]
+  properties      Property[]
+  identificationFeedbacks IdentificationFeedback[]
+
+  @@map("users")
+}
+
+model Identification {
+  id                 String                 @id @default(uuid())
+  userId             String
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  imageUrl           String
+  imageUrls          String[]               @default([])
+  imageSources       String[]               @default([])
+  latitude           Float?
+  longitude          Float?
+  stateCode          String?
+  stateName          String?
+  locationSource     String?
+  locationUsed       Boolean                @default(false)
+  biome              String?
+  biomeRegion        String?
+
+  commonName         String
+  scientificName     String
+  family             String?
+  category           IdentificationCategory
+  confidence         Float
+
+  conservationStatus ConservationStatus?
+  iucnCategory       String?
+
+  description        String?
+  characteristics    String?
+  distribution       String?
+
+  managementInfo     String?
+  similarSpecies     String[]
+
+  sources            String[]
+  rawResponse        String?
+
+  propertyId         String?
+  property           Property?              @relation(fields: [propertyId], references: [id])
+  feedbacks          IdentificationFeedback[]
+
+  createdAt          DateTime               @default(now())
+
+  @@map("identifications")
+}
+
+model IdentificationFeedback {
+  id               String         @id @default(uuid())
+  identificationId String
+  identification   Identification @relation(fields: [identificationId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  verdict          String
+  reason           String?
+  notes            String?
+
+  createdAt        DateTime       @default(now())
+
+  @@index([identificationId])
+  @@index([userId])
+  @@map("identification_feedback")
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biome     String?
+  title     String?
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  imageUrl  String?
+  createdAt DateTime    @default(now())
+
+  @@map("chat_messages")
+}
+
+model Property {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  carCode     String?
+  area        Float?
+  biome       String?
+  geojson     Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  identifications Identification[]
+
+  @@map("properties")
+}
+
+model BiomeData {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  nameEn      String?
+  area        Float?
+  percentage  Float?
+  states      String[]
+  climate     String?
+  rainfall    String?
+  description String?
+  createdAt   DateTime @default(now())
+
+  legislations Legislation[]
+
+  @@map("biome_data")
+}
+
+model Legislation {
+  id          String    @id @default(uuid())
+  biomeId     String?
+  biome       BiomeData? @relation(fields: [biomeId], references: [id])
+  type        String
+  number      String?
+  year        Int?
+  title       String
+  description String?
+  url         String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@map("legislations")
+}

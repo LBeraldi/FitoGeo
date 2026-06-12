@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "GeoFito",
+    "slug": "geofito",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "geofito",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F0E8"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.geofito.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "O GeoFito precisa da câmera para fotografar e identificar espécies em campo.",
+        "NSLocationWhenInUseUsageDescription": "O GeoFito usa sua localização para detectar o bioma e contextualizar as identificações.",
+        "NSPhotoLibraryUsageDescription": "O GeoFito acessa sua galeria para selecionar fotos de espécies para identificação."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#F5F0E8"
+      },
+      "package": "com.geofito.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-camera",
+      "expo-location",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O GeoFito acessa sua galeria para identificação de espécies."
+        }
+      ],
+      "expo-asset",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

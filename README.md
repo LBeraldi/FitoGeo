@@ -19,18 +19,18 @@ GeoFito é um aplicativo mobile de inteligência ambiental para apoio em campo. 
 
 ## Stack
 
-| Camada | Tecnologia |
-| --- | --- |
-| Mobile | React Native, Expo SDK 54, Expo Router |
-| Estado | Zustand + AsyncStorage |
-| Backend | Node.js, Express, TypeScript |
-| Banco | PostgreSQL/PostGIS + Prisma |
-| Identificação vegetal | Pl@ntNet API |
-| IA opcional | Anthropic Claude multimodal |
-| Login Google | expo-auth-session + google-auth-library |
-| Upload/imagem | Multer + Sharp |
-| PDF | expo-print + expo-sharing |
-| Infra local | Docker Compose |
+| Camada                | Tecnologia                              |
+| --------------------- | --------------------------------------- |
+| Mobile                | React Native, Expo SDK 54, Expo Router  |
+| Estado                | Zustand + AsyncStorage                  |
+| Backend               | Node.js, Express, TypeScript            |
+| Banco                 | PostgreSQL/PostGIS + Prisma             |
+| Identificação vegetal | Pl@ntNet API                            |
+| IA opcional           | Anthropic Claude multimodal             |
+| Login Google          | expo-auth-session + google-auth-library |
+| Upload/imagem         | Multer + Sharp                          |
+| PDF                   | expo-print + expo-sharing               |
+| Infra local           | Docker Compose                          |
 
 ## Estrutura
 
@@ -117,32 +117,32 @@ http://<host-do-expo>:3001/api
 
 Crie `backend/.env` a partir de `backend/.env.example`.
 
-| Variável | Descrição |
-| --- | --- |
-| `DATABASE_URL` | URL do Postgres. |
-| `JWT_SECRET` | Segredo para JWT interno do GeoFito. |
-| `JWT_EXPIRES_IN` | Expiração dos tokens. |
-| `UPLOAD_DIR` | Pasta local para imagens recebidas. |
-| `MAX_FILE_SIZE` | Tamanho máximo de upload. |
-| `PLANTNET_API_KEY` | Chave da API Pl@ntNet. |
-| `PLANTNET_PROJECT` | Projeto Pl@ntNet principal, ex.: `k-brazil`. |
-| `PLANTNET_FALLBACK_PROJECT` | Projeto fallback, ex.: `all`. |
-| `ANTHROPIC_API_KEY` | Opcional. Usado como fallback avançado. |
-| `AI_DEMO_FALLBACK` | Permite fallback local/demonstração quando IA externa falhar. |
-| `GOOGLE_WEB_CLIENT_ID` | Client ID web autorizado no backend. |
-| `GOOGLE_ANDROID_CLIENT_ID` | Client ID Android autorizado no backend. |
-| `GOOGLE_IOS_CLIENT_ID` | Client ID iOS autorizado no backend. |
-| `GOOGLE_EXPO_CLIENT_ID` | Client ID extra, se usar fluxo/proxy específico. |
+| Variável                    | Descrição                                                     |
+| --------------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`              | URL do Postgres.                                              |
+| `JWT_SECRET`                | Segredo para JWT interno do GeoFito.                          |
+| `JWT_EXPIRES_IN`            | Expiração dos tokens.                                         |
+| `UPLOAD_DIR`                | Pasta local para imagens recebidas.                           |
+| `MAX_FILE_SIZE`             | Tamanho máximo de upload.                                     |
+| `PLANTNET_API_KEY`          | Chave da API Pl@ntNet.                                        |
+| `PLANTNET_PROJECT`          | Projeto Pl@ntNet principal, ex.: `k-brazil`.                  |
+| `PLANTNET_FALLBACK_PROJECT` | Projeto fallback, ex.: `all`.                                 |
+| `ANTHROPIC_API_KEY`         | Opcional. Usado como fallback avançado.                       |
+| `AI_DEMO_FALLBACK`          | Permite fallback local/demonstração quando IA externa falhar. |
+| `GOOGLE_WEB_CLIENT_ID`      | Client ID web autorizado no backend.                          |
+| `GOOGLE_ANDROID_CLIENT_ID`  | Client ID Android autorizado no backend.                      |
+| `GOOGLE_IOS_CLIENT_ID`      | Client ID iOS autorizado no backend.                          |
+| `GOOGLE_EXPO_CLIENT_ID`     | Client ID extra, se usar fluxo/proxy específico.              |
 
 ### Mobile
 
 Crie `mobile/.env` a partir de `mobile/.env.example`.
 
-| Variável | Descrição |
-| --- | --- |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Client ID web para Expo/web. |
+| Variável                               | Descrição                                     |
+| -------------------------------------- | --------------------------------------------- |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`     | Client ID web para Expo/web.                  |
 | `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | Client ID Android para Expo Go/build Android. |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Client ID iOS para Expo Go/build iOS. |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`     | Client ID iOS para Expo Go/build iOS.         |
 
 Arquivos `.env` não devem ser versionados.
 
@@ -270,6 +270,19 @@ Raiz:
 docker compose up -d
 docker compose down
 ```
+
+## Operacao Do MVP
+
+Documentos de apoio:
+
+- `docs/DEPLOYMENT.md`: deploy no Render, variaveis de ambiente, logs remotos e APK.
+- `docs/GIT_WORKFLOW.md`: fluxo de branches, commits e validacao.
+
+Branches recomendadas:
+
+- `main`: producao e deploy automatico.
+- `develop`: integracao das proximas alteracoes.
+- `release/mvp`: linha estabilizada para testes do MVP.
 
 ## Validação Antes De Commit
 

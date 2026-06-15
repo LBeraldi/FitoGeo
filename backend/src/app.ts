@@ -45,21 +45,30 @@ app.use('/api/biomes', biomeRoutes);
 app.use('/api/legislation', legislationRoutes);
 app.use('/api/client-logs', clientLogRoutes);
 
-app.use((err: Error & { code?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('[GeoFito Error]', err.message);
+app.use(
+  (
+    err: Error & { code?: string },
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    console.error('[GeoFito Error]', err.message);
 
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    res.status(413).json({ error: 'Imagem muito grande. Envie uma foto menor ou mais comprimida.' });
-    return;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({
+        error: 'Imagem muito grande. Envie uma foto menor ou mais comprimida.',
+      });
+      return;
+    }
+
+    if (err.message?.includes('Formato de imagem')) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+
+    res.status(500).json({ error: err.message || 'Erro interno do servidor' });
   }
-
-  if (err.message?.includes('Formato de imagem')) {
-    res.status(400).json({ error: err.message });
-    return;
-  }
-
-  res.status(500).json({ error: err.message || 'Erro interno do servidor' });
-});
+);
 
 app.listen(PORT, () => {
   console.log(`🌱 GeoFito API rodando na porta ${PORT}`);

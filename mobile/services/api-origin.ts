@@ -12,8 +12,7 @@ const getDevApiOrigin = () => {
 
 const configuredApiOrigin = process.env.EXPO_PUBLIC_API_ORIGIN?.trim();
 
-export const API_ORIGIN = configuredApiOrigin || (__DEV__
-  ? getDevApiOrigin()
-  : 'https://api.geofito.com.br');
+export const API_ORIGIN =
+  configuredApiOrigin || (__DEV__ ? getDevApiOrigin() : 'https://api.geofito.com.br');
 
 export const API_BASE_URL = `${API_ORIGIN}/api`;

@@ -36,7 +36,11 @@ interface SelectedImage {
 const MAX_IMAGES = 5;
 const LOW_CONFIDENCE_THRESHOLD = 50;
 
-const ORGAN_OPTIONS: Array<{ value: PlantOrgan; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
+const ORGAN_OPTIONS: Array<{
+  value: PlantOrgan;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
   { value: 'auto', label: 'Auto', icon: 'sparkles-outline' },
   { value: 'leaf', label: 'Folha', icon: 'leaf-outline' },
   { value: 'flower', label: 'Flor', icon: 'flower-outline' },
@@ -45,18 +49,29 @@ const ORGAN_OPTIONS: Array<{ value: PlantOrgan; label: string; icon: keyof typeo
 ];
 
 const TIPS = [
-  { icon: 'leaf-outline' as const, text: 'Folha nítida: frente e verso ajudam bastante' },
-  { icon: 'flower-outline' as const, text: 'Flor ou fruto melhoram a precisão' },
-  { icon: 'git-branch-outline' as const, text: 'Caule e casca ajudam em árvores' },
-  { icon: 'sunny-outline' as const, text: 'Use boa luz natural, evite desfoque' },
+  {
+    icon: 'leaf-outline' as const,
+    text: 'Folha nítida: frente e verso ajudam bastante',
+  },
+  {
+    icon: 'flower-outline' as const,
+    text: 'Flor ou fruto melhoram a precisão',
+  },
+  {
+    icon: 'git-branch-outline' as const,
+    text: 'Caule e casca ajudam em árvores',
+  },
+  {
+    icon: 'sunny-outline' as const,
+    text: 'Use boa luz natural, evite desfoque',
+  },
 ];
 
 const prepareImageForUpload = async (uri: string) => {
-  const result = await ImageManipulator.manipulateAsync(
-    uri,
-    [{ resize: { width: 1800 } }],
-    { compress: 0.88, format: ImageManipulator.SaveFormat.JPEG }
-  );
+  const result = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1800 } }], {
+    compress: 0.88,
+    format: ImageManipulator.SaveFormat.JPEG,
+  });
   return result.uri;
 };
 
@@ -76,12 +91,16 @@ export default function IdentifyScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [result, setResult] = useState<any>(null);
-  const [feedbackSent, setFeedbackSent] = useState<'confirmed' | 'incorrect' | 'unsure' | null>(null);
+  const [feedbackSent, setFeedbackSent] = useState<'confirmed' | 'incorrect' | 'unsure' | null>(
+    null
+  );
 
   const addImages = (uris: string[], source: PhotoSource) => {
     setSelectedImages((current) => {
       const remaining = MAX_IMAGES - current.length;
-      const next = uris.slice(0, remaining).map((uri) => ({ uri, organ: 'auto' as PlantOrgan, source }));
+      const next = uris
+        .slice(0, remaining)
+        .map((uri) => ({ uri, organ: 'auto' as PlantOrgan, source }));
       return [...current, ...next];
     });
     setResult(null);
@@ -94,32 +113,41 @@ export default function IdentifyScreen() {
       return;
     }
     try {
-    let pickerResult: ImagePicker.ImagePickerResult;
-    if (useCamera) {
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permissão negada', 'Precisamos de acesso à câmera para identificar espécies.');
-        return;
+      let pickerResult: ImagePicker.ImagePickerResult;
+      if (useCamera) {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert(
+            'Permissão negada',
+            'Precisamos de acesso à câmera para identificar espécies.'
+          );
+          return;
+        }
+        pickerResult = await ImagePicker.launchCameraAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          quality: 0.85,
+          allowsEditing: true,
+          aspect: [4, 3],
+        });
+      } else {
+        pickerResult = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          quality: 0.85,
+          allowsMultipleSelection: true,
+          selectionLimit: remaining,
+        });
       }
-      pickerResult = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.85,
-        allowsEditing: true,
-        aspect: [4, 3],
-      });
-    } else {
-      pickerResult = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.85,
-        allowsMultipleSelection: true,
-        selectionLimit: remaining,
-      });
-    }
-    if (!pickerResult.canceled) {
-      addImages(pickerResult.assets.map((a) => a.uri), useCamera ? 'camera' : 'gallery');
-    }
+      if (!pickerResult.canceled) {
+        addImages(
+          pickerResult.assets.map((a) => a.uri),
+          useCamera ? 'camera' : 'gallery'
+        );
+      }
     } catch (error) {
-      reportCaughtError(error, 'pick_image_failed', { useCamera, selectedImages: selectedImages.length });
+      reportCaughtError(error, 'pick_image_failed', {
+        useCamera,
+        selectedImages: selectedImages.length,
+      });
       Alert.alert('Erro', 'Nao foi possivel selecionar a imagem.');
     }
   };
@@ -141,7 +169,11 @@ export default function IdentifyScreen() {
       const formData = new FormData();
       for (const [index, image] of selectedImages.entries()) {
         const uploadUri = await prepareImageForUpload(image.uri);
-        formData.append('images', { uri: uploadUri, type: 'image/jpeg', name: `species-${index + 1}.jpg` } as any);
+        formData.append('images', {
+          uri: uploadUri,
+          type: 'image/jpeg',
+          name: `species-${index + 1}.jpg`,
+        } as any);
         formData.append('organs', image.organ);
         formData.append('imageSources', image.source);
       }
@@ -165,7 +197,10 @@ export default function IdentifyScreen() {
         biome: currentBiome?.name,
         stateCode: state?.code,
       });
-      Alert.alert('Erro na identificação', error instanceof Error ? error.message : 'Tente novamente com fotos mais claras.');
+      Alert.alert(
+        'Erro na identificação',
+        error instanceof Error ? error.message : 'Tente novamente com fotos mais claras.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -213,7 +248,10 @@ export default function IdentifyScreen() {
         identificationId: result.identification.id,
         verdict,
       });
-      Alert.alert('Erro', error instanceof Error ? error.message : 'Não foi possível registrar o feedback.');
+      Alert.alert(
+        'Erro',
+        error instanceof Error ? error.message : 'Não foi possível registrar o feedback.'
+      );
     }
   };
 
@@ -223,15 +261,19 @@ export default function IdentifyScreen() {
 
   const primaryImage = selectedImages[0]?.uri;
   const hasSelectedImages = selectedImages.length > 0;
-  const hasOnlyCameraPhotos = hasSelectedImages && selectedImages.every((i) => i.source === 'camera');
+  const hasOnlyCameraPhotos =
+    hasSelectedImages && selectedImages.every((i) => i.source === 'camera');
   const hasGalleryPhotos = selectedImages.some((i) => i.source === 'gallery');
-  const useLocationForIdentification = hasOnlyCameraPhotos && locationSource === 'gps' && Boolean(coordinates && currentBiome);
+  const useLocationForIdentification =
+    hasOnlyCameraPhotos && locationSource === 'gps' && Boolean(coordinates && currentBiome);
   const locationContextText = useLocationForIdentification
     ? `GPS ativo${state?.code ? ` · ${state.code}` : ''}`
     : hasGalleryPhotos
       ? 'Sem localização — fotos da galeria'
       : 'GPS indisponível';
-  const confidenceNotice = result ? getConfidenceNotice(Number(result.result.confidence || 0)) : null;
+  const confidenceNotice = result
+    ? getConfidenceNotice(Number(result.result.confidence || 0))
+    : null;
   const categoryColor = result
     ? (Colors.categories as Record<string, string>)[result.result.category] || Colors.primary
     : Colors.primary;
@@ -246,7 +288,9 @@ export default function IdentifyScreen() {
             {currentBiome && (
               <View style={[styles.biomePill, { backgroundColor: `${biomeColor}18` }]}>
                 <Text style={styles.biomePillIcon}>{BIOME_ICONS[currentBiome.name]}</Text>
-                <Text style={[styles.biomePillText, { color: biomeColor }]}>{currentBiome.name}</Text>
+                <Text style={[styles.biomePillText, { color: biomeColor }]}>
+                  {currentBiome.name}
+                </Text>
               </View>
             )}
             {state && (
@@ -327,21 +371,31 @@ export default function IdentifyScreen() {
                       <Text style={styles.biomeBadgeText}>{currentBiome.name.toUpperCase()}</Text>
                     </View>
                   )}
-                  <View style={[
-                    styles.locationContextBadge,
-                    useLocationForIdentification
-                      ? styles.locationContextBadgeActive
-                      : styles.locationContextBadgeInactive,
-                  ]}>
+                  <View
+                    style={[
+                      styles.locationContextBadge,
+                      useLocationForIdentification
+                        ? styles.locationContextBadgeActive
+                        : styles.locationContextBadgeInactive,
+                    ]}
+                  >
                     <Ionicons
-                      name={useLocationForIdentification ? 'navigate-circle-outline' : 'location-outline'}
+                      name={
+                        useLocationForIdentification
+                          ? 'navigate-circle-outline'
+                          : 'location-outline'
+                      }
                       size={12}
                       color={useLocationForIdentification ? Colors.primary : Colors.textSecondary}
                     />
-                    <Text style={[
-                      styles.locationContextBadgeText,
-                      useLocationForIdentification && { color: Colors.primary },
-                    ]}>
+                    <Text
+                      style={[
+                        styles.locationContextBadgeText,
+                        useLocationForIdentification && {
+                          color: Colors.primary,
+                        },
+                      ]}
+                    >
                       {locationContextText}
                     </Text>
                   </View>
@@ -426,7 +480,11 @@ export default function IdentifyScreen() {
             activeOpacity={0.85}
           >
             <LinearGradient
-              colors={isLoading ? [Colors.textTertiary, Colors.textTertiary] : [Colors.primaryLight, Colors.primary]}
+              colors={
+                isLoading
+                  ? [Colors.textTertiary, Colors.textTertiary]
+                  : [Colors.primaryLight, Colors.primary]
+              }
               style={styles.identifyBtnGradient}
             >
               {isLoading ? (
@@ -468,10 +526,14 @@ export default function IdentifyScreen() {
               <View style={styles.confidenceSection}>
                 <View style={styles.confidenceHeader}>
                   <Text style={styles.confidenceLabel}>Confiança da IA</Text>
-                  <Text style={[
-                    styles.confidenceValue,
-                    { color: result.result.confidence > 70 ? Colors.success : Colors.warning },
-                  ]}>
+                  <Text
+                    style={[
+                      styles.confidenceValue,
+                      {
+                        color: result.result.confidence > 70 ? Colors.success : Colors.warning,
+                      },
+                    ]}
+                  >
                     {result.result.confidence}%
                   </Text>
                 </View>
@@ -481,7 +543,8 @@ export default function IdentifyScreen() {
                       styles.confidenceFill,
                       {
                         width: `${result.result.confidence}%`,
-                        backgroundColor: result.result.confidence > 70 ? Colors.success : Colors.warning,
+                        backgroundColor:
+                          result.result.confidence > 70 ? Colors.success : Colors.warning,
                       },
                     ]}
                   />
@@ -500,22 +563,57 @@ export default function IdentifyScreen() {
                 <View style={[styles.metaChip, { backgroundColor: Colors.primaryTint }]}>
                   <Ionicons name="images-outline" size={13} color={Colors.primary} />
                   <Text style={[styles.metaChipText, { color: Colors.primary }]}>
-                    {selectedImages.length} foto{selectedImages.length > 1 ? 's' : ''}
+                    {selectedImages.length} foto
+                    {selectedImages.length > 1 ? 's' : ''}
                   </Text>
                 </View>
-                <View style={[styles.metaChip, { backgroundColor: result.meta?.locationUsed ? Colors.primaryTint : Colors.surfaceSecondary }]}>
+                <View
+                  style={[
+                    styles.metaChip,
+                    {
+                      backgroundColor: result.meta?.locationUsed
+                        ? Colors.primaryTint
+                        : Colors.surfaceSecondary,
+                    },
+                  ]}
+                >
                   <Ionicons
-                    name={result.meta?.locationUsed ? 'navigate-circle-outline' : 'location-outline'}
+                    name={
+                      result.meta?.locationUsed ? 'navigate-circle-outline' : 'location-outline'
+                    }
                     size={13}
                     color={result.meta?.locationUsed ? Colors.primary : Colors.textTertiary}
                   />
-                  <Text style={[styles.metaChipText, { color: result.meta?.locationUsed ? Colors.primary : Colors.textTertiary }]}>
+                  <Text
+                    style={[
+                      styles.metaChipText,
+                      {
+                        color: result.meta?.locationUsed ? Colors.primary : Colors.textTertiary,
+                      },
+                    ]}
+                  >
                     {result.meta?.locationUsed ? 'GPS na análise' : 'Sem localização'}
                   </Text>
                 </View>
                 {result.result.iucnCategory && result.result.iucnCategory !== 'NE' && (
-                  <View style={[styles.metaChip, { backgroundColor: `${(Colors.conservation as Record<string, string>)[result.result.iucnCategory]}18` }]}>
-                    <Text style={[styles.metaChipText, { color: (Colors.conservation as Record<string, string>)[result.result.iucnCategory] }]}>
+                  <View
+                    style={[
+                      styles.metaChip,
+                      {
+                        backgroundColor: `${(Colors.conservation as Record<string, string>)[result.result.iucnCategory]}18`,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.metaChipText,
+                        {
+                          color: (Colors.conservation as Record<string, string>)[
+                            result.result.iucnCategory
+                          ],
+                        },
+                      ]}
+                    >
                       IUCN {result.result.iucnCategory}
                     </Text>
                   </View>
@@ -525,14 +623,19 @@ export default function IdentifyScreen() {
               {/* Info sections */}
               {[
                 { title: 'Descrição', content: result.result.description },
-                { title: 'Características', content: result.result.characteristics },
+                {
+                  title: 'Características',
+                  content: result.result.characteristics,
+                },
                 { title: 'Distribuição', content: result.result.distribution },
-              ].map((section) => section.content ? (
-                <View key={section.title} style={styles.infoSection}>
-                  <Text style={styles.infoSectionTitle}>{section.title.toUpperCase()}</Text>
-                  <Text style={styles.infoSectionText}>{section.content}</Text>
-                </View>
-              ) : null)}
+              ].map((section) =>
+                section.content ? (
+                  <View key={section.title} style={styles.infoSection}>
+                    <Text style={styles.infoSectionTitle}>{section.title.toUpperCase()}</Text>
+                    <Text style={styles.infoSectionText}>{section.content}</Text>
+                  </View>
+                ) : null
+              )}
 
               {result.result.managementInfo && (
                 <View style={styles.managementSection}>
@@ -574,9 +677,24 @@ export default function IdentifyScreen() {
                 ) : (
                   <View style={styles.feedbackBtns}>
                     {[
-                      { verdict: 'confirmed' as const, label: 'Correto', icon: 'checkmark-circle-outline' as const, color: Colors.success },
-                      { verdict: 'unsure' as const, label: 'Incerto', icon: 'help-circle-outline' as const, color: Colors.warning },
-                      { verdict: 'incorrect' as const, label: 'Incorreto', icon: 'close-circle-outline' as const, color: Colors.error },
+                      {
+                        verdict: 'confirmed' as const,
+                        label: 'Correto',
+                        icon: 'checkmark-circle-outline' as const,
+                        color: Colors.success,
+                      },
+                      {
+                        verdict: 'unsure' as const,
+                        label: 'Incerto',
+                        icon: 'help-circle-outline' as const,
+                        color: Colors.warning,
+                      },
+                      {
+                        verdict: 'incorrect' as const,
+                        label: 'Incorreto',
+                        icon: 'close-circle-outline' as const,
+                        color: Colors.error,
+                      },
                     ].map((fb) => (
                       <TouchableOpacity
                         key={fb.verdict}
@@ -585,7 +703,9 @@ export default function IdentifyScreen() {
                         activeOpacity={0.75}
                       >
                         <Ionicons name={fb.icon} size={17} color={fb.color} />
-                        <Text style={[styles.feedbackBtnText, { color: fb.color }]}>{fb.label}</Text>
+                        <Text style={[styles.feedbackBtnText, { color: fb.color }]}>
+                          {fb.label}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -607,10 +727,11 @@ export default function IdentifyScreen() {
                   onPress={handlePdf}
                   disabled={isGeneratingPdf}
                 >
-                  {isGeneratingPdf
-                    ? <ActivityIndicator color={Colors.primary} size="small" />
-                    : <Ionicons name="download-outline" size={18} color={Colors.primary} />
-                  }
+                  {isGeneratingPdf ? (
+                    <ActivityIndicator color={Colors.primary} size="small" />
+                  ) : (
+                    <Ionicons name="download-outline" size={18} color={Colors.primary} />
+                  )}
                   <Text style={styles.actionBtnSecondaryText}>PDF</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.actionBtnSecondary} onPress={reset}>
@@ -632,20 +753,40 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
 
   header: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: Colors.text, letterSpacing: -0.5, marginBottom: 10 },
+  title: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: Colors.text,
+    letterSpacing: -0.5,
+    marginBottom: 10,
+  },
   locationRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   biomePill: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
   biomePillIcon: { fontSize: 13 },
   biomePillText: { fontSize: 12, fontWeight: '600' },
   statePill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20,
-    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  statePillText: { fontSize: 12, fontWeight: '700', color: Colors.textSecondary },
+  statePillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
 
   // Upload section
   uploadSection: { paddingHorizontal: 20 },
@@ -669,176 +810,466 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 6,
   },
-  uploadTitle: { fontSize: 19, fontWeight: '700', color: Colors.text, textAlign: 'center' },
-  uploadSub: { fontSize: 14, color: Colors.textSecondary, textAlign: 'center', lineHeight: 21 },
+  uploadTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    color: Colors.text,
+    textAlign: 'center',
+  },
+  uploadSub: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 21,
+  },
   uploadBtns: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  uploadBtnCamera: { flex: 1, borderRadius: 16, overflow: 'hidden', shadowColor: Colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
-  uploadBtnGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
+  uploadBtnCamera: {
+    flex: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  uploadBtnGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+  },
   uploadBtnText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
   uploadBtnGallery: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 16, borderRadius: 16, backgroundColor: Colors.surface,
-    borderWidth: 2, borderColor: Colors.primary,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 16,
+    backgroundColor: Colors.surface,
+    borderWidth: 2,
+    borderColor: Colors.primary,
   },
-  uploadBtnGalleryText: { color: Colors.primary, fontSize: 16, fontWeight: '700' },
+  uploadBtnGalleryText: {
+    color: Colors.primary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
 
   // Tips
   tipsCard: {
-    backgroundColor: Colors.surface, borderRadius: 18, padding: 18,
-    borderWidth: 1, borderColor: Colors.borderLight,
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
   },
-  tipsTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  tipsTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 14,
+  },
   tipsTitle: { fontSize: 14, fontWeight: '700', color: Colors.text },
-  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 10 },
+  tipRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    marginBottom: 10,
+  },
   tipDot: {
-    width: 28, height: 28, borderRadius: 8,
-    backgroundColor: Colors.primaryTint, justifyContent: 'center', alignItems: 'center',
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryTint,
+    justifyContent: 'center',
+    alignItems: 'center',
     flexShrink: 0,
   },
-  tipText: { fontSize: 13, color: Colors.textSecondary, lineHeight: 20, flex: 1, paddingTop: 4 },
+  tipText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    lineHeight: 20,
+    flex: 1,
+    paddingTop: 4,
+  },
 
   // Images section
   imagesSection: { paddingHorizontal: 20 },
   primaryImageWrap: { borderRadius: 20, overflow: 'hidden', marginBottom: 12 },
   primaryImage: { width: '100%', height: 220, backgroundColor: Colors.border },
-  primaryImageOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 80, justifyContent: 'flex-end', padding: 12 },
+  primaryImageOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+    justifyContent: 'flex-end',
+    padding: 12,
+  },
   primaryImageBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   biomeBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 7 },
-  biomeBadgeText: { fontSize: 9, fontWeight: '800', color: '#FFF', letterSpacing: 1.2 },
+  biomeBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#FFF',
+    letterSpacing: 1.2,
+  },
   locationContextBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   locationContextBadgeActive: { backgroundColor: 'rgba(255,255,255,0.95)' },
   locationContextBadgeInactive: { backgroundColor: 'rgba(0,0,0,0.4)' },
-  locationContextBadgeText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.9)' },
+  locationContextBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.9)',
+  },
 
   photosHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
   },
   photosCount: { fontSize: 14, fontWeight: '700', color: Colors.text },
   photoActions: { flexDirection: 'row', gap: 8 },
   photoActionBtn: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.surface,
-    borderWidth: 1, borderColor: Colors.border, justifyContent: 'center', alignItems: 'center',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  photoActionBtnDanger: { borderColor: `${Colors.error}40`, backgroundColor: Colors.errorTint },
+  photoActionBtnDanger: {
+    borderColor: `${Colors.error}40`,
+    backgroundColor: Colors.errorTint,
+  },
 
   thumbnailRow: { gap: 10, paddingBottom: 8 },
   thumbnailCard: {
-    width: 170, backgroundColor: Colors.surface, borderRadius: 14, padding: 9,
-    borderWidth: 1, borderColor: Colors.border,
+    width: 170,
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: 9,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  thumbnail: { width: '100%', height: 90, borderRadius: 9, backgroundColor: Colors.border },
+  thumbnail: {
+    width: '100%',
+    height: 90,
+    borderRadius: 9,
+    backgroundColor: Colors.border,
+  },
   removeThumb: {
-    position: 'absolute', top: 15, right: 15,
-    width: 22, height: 22, borderRadius: 11,
-    backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center',
+    position: 'absolute',
+    top: 15,
+    right: 15,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   sourceBadge: {
-    position: 'absolute', top: 15, left: 15,
-    width: 22, height: 22, borderRadius: 11,
-    backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center',
+    position: 'absolute',
+    top: 15,
+    left: 15,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  thumbnailLabel: { fontSize: 11, fontWeight: '700', color: Colors.text, marginTop: 7, marginBottom: 5 },
+  thumbnailLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.text,
+    marginTop: 7,
+    marginBottom: 5,
+  },
   organRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   organChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 3,
-    paddingHorizontal: 6, paddingVertical: 4, borderRadius: 7,
-    borderWidth: 1, borderColor: `${Colors.primary}30`, backgroundColor: Colors.primarySubtle,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: `${Colors.primary}30`,
+    backgroundColor: Colors.primarySubtle,
   },
-  organChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  organChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
   organChipText: { fontSize: 9, fontWeight: '700', color: Colors.primary },
 
   // Identify button
-  identifyBtn: { marginHorizontal: 20, marginTop: 16, borderRadius: 18, overflow: 'hidden', shadowColor: Colors.primary, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.35, shadowRadius: 12, elevation: 7 },
+  identifyBtn: {
+    marginHorizontal: 20,
+    marginTop: 16,
+    borderRadius: 18,
+    overflow: 'hidden',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 7,
+  },
   identifyBtnLoading: { opacity: 0.7 },
-  identifyBtnGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 18 },
+  identifyBtnGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 18,
+  },
   identifyBtnText: { fontSize: 18, fontWeight: '700', color: '#FFF' },
 
   // Result
   resultContainer: {
-    marginHorizontal: 20, marginTop: 16,
-    backgroundColor: Colors.surface, borderRadius: 24,
+    marginHorizontal: 20,
+    marginTop: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: 24,
     overflow: 'hidden',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 14, elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 5,
   },
   resultTopBar: { padding: 20, paddingBottom: 16 },
   resultNameBlock: { gap: 4 },
-  categoryTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, alignSelf: 'flex-start', marginBottom: 6 },
+  categoryTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+    marginBottom: 6,
+  },
   categoryTagText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
-  resultCommonName: { fontSize: 24, fontWeight: '800', color: Colors.text, letterSpacing: -0.5 },
-  resultScientificName: { fontSize: 15, fontStyle: 'italic', color: Colors.textSecondary },
+  resultCommonName: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: Colors.text,
+    letterSpacing: -0.5,
+  },
+  resultScientificName: {
+    fontSize: 15,
+    fontStyle: 'italic',
+    color: Colors.textSecondary,
+  },
   resultFamily: { fontSize: 13, color: Colors.textTertiary },
   resultBody: { padding: 20, paddingTop: 16 },
 
   // Confidence
   confidenceSection: { marginBottom: 14 },
-  confidenceHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  confidenceLabel: { fontSize: 11, fontWeight: '700', color: Colors.textSecondary, letterSpacing: 0.5 },
+  confidenceHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  confidenceLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    letterSpacing: 0.5,
+  },
   confidenceValue: { fontSize: 16, fontWeight: '800' },
-  confidenceBarWrap: { height: 7, backgroundColor: Colors.borderLight, borderRadius: 4, overflow: 'hidden' },
+  confidenceBarWrap: {
+    height: 7,
+    backgroundColor: Colors.borderLight,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
   confidenceFill: { height: '100%', borderRadius: 4 },
 
   warningBox: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
-    backgroundColor: Colors.warningTint, borderRadius: 12, padding: 12,
-    borderWidth: 1, borderColor: `${Colors.warning}30`, marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: Colors.warningTint,
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: `${Colors.warning}30`,
+    marginBottom: 14,
   },
-  warningText: { flex: 1, fontSize: 12, color: Colors.textSecondary, lineHeight: 19 },
+  warningText: {
+    flex: 1,
+    fontSize: 12,
+    color: Colors.textSecondary,
+    lineHeight: 19,
+  },
 
-  metaChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 18 },
+  metaChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 18,
+  },
   metaChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
   },
   metaChipText: { fontSize: 12, fontWeight: '600' },
 
-  infoSection: { borderTopWidth: 1, borderTopColor: Colors.borderLight, paddingTop: 14, marginTop: 14 },
-  infoSectionTitle: { fontSize: 10, fontWeight: '800', color: Colors.textTertiary, letterSpacing: 1.5, marginBottom: 7 },
+  infoSection: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+    paddingTop: 14,
+    marginTop: 14,
+  },
+  infoSectionTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: Colors.textTertiary,
+    letterSpacing: 1.5,
+    marginBottom: 7,
+  },
   infoSectionText: { fontSize: 14, color: Colors.text, lineHeight: 23 },
 
   managementSection: {
-    backgroundColor: Colors.warningTint, borderRadius: 14, padding: 14,
-    marginTop: 14, borderWidth: 1, borderColor: `${Colors.warning}20`,
+    backgroundColor: Colors.warningTint,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: `${Colors.warning}20`,
   },
-  managementHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
-  managementTitle: { fontSize: 10, fontWeight: '800', color: Colors.warning, letterSpacing: 1.5 },
+  managementHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginBottom: 7,
+  },
+  managementTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: Colors.warning,
+    letterSpacing: 1.5,
+  },
 
-  similarItem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  similarDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Colors.primary, flexShrink: 0 },
+  similarItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  similarDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Colors.primary,
+    flexShrink: 0,
+  },
   similarText: { fontSize: 13, color: Colors.text, flex: 1 },
 
-  sourcesSection: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: Colors.borderLight },
-  sourcesLabel: { fontSize: 9, fontWeight: '700', color: Colors.textTertiary, letterSpacing: 1.5, marginBottom: 4 },
+  sourcesSection: {
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+  },
+  sourcesLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: Colors.textTertiary,
+    letterSpacing: 1.5,
+    marginBottom: 4,
+  },
   sourcesText: { fontSize: 12, color: Colors.textSecondary, lineHeight: 19 },
 
   // Feedback
   feedbackBox: {
-    marginTop: 20, padding: 16, borderRadius: 14,
-    backgroundColor: Colors.surfaceSecondary, borderWidth: 1, borderColor: Colors.borderLight,
+    marginTop: 20,
+    padding: 16,
+    borderRadius: 14,
+    backgroundColor: Colors.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
   },
-  feedbackTitle: { fontSize: 13, fontWeight: '700', color: Colors.text, marginBottom: 12, textAlign: 'center' },
-  feedbackDone: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  feedbackTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.text,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  feedbackDone: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   feedbackDoneText: { fontSize: 13, color: Colors.success, fontWeight: '600' },
   feedbackBtns: { flexDirection: 'row', gap: 8 },
   feedbackBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, backgroundColor: Colors.surface,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    backgroundColor: Colors.surface,
   },
   feedbackBtnText: { fontSize: 11, fontWeight: '700' },
 
   // Action buttons
   resultActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
   actionBtnPrimary: {
-    flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    backgroundColor: Colors.primary, borderRadius: 14, paddingVertical: 13,
-    shadowColor: Colors.primary, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.3, shadowRadius: 6, elevation: 4,
+    flex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: Colors.primary,
+    borderRadius: 14,
+    paddingVertical: 13,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
   actionBtnPrimaryText: { color: '#FFF', fontWeight: '700', fontSize: 14 },
   actionBtnSecondary: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    borderWidth: 2, borderColor: Colors.primary, borderRadius: 14, paddingVertical: 13,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderWidth: 2,
+    borderColor: Colors.primary,
+    borderRadius: 14,
+    paddingVertical: 13,
   },
-  actionBtnSecondaryText: { color: Colors.primary, fontWeight: '700', fontSize: 13 },
+  actionBtnSecondaryText: {
+    color: Colors.primary,
+    fontWeight: '700',
+    fontSize: 13,
+  },
 });

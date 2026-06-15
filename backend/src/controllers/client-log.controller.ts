@@ -8,6 +8,57 @@ const MAX_STACK_LENGTH = 12000;
 const MAX_ROUTE_LENGTH = 300;
 const MAX_JSON_LENGTH = 12000;
 
+let ensureClientLogTablePromise: Promise<void> | undefined;
+
+const ensureClientLogTable = async (): Promise<void> => {
+  if (!ensureClientLogTablePromise) {
+    ensureClientLogTablePromise = (async () => {
+      const statements = [
+        `CREATE TABLE IF NOT EXISTS "client_error_logs" (
+          "id" TEXT NOT NULL,
+          "userId" TEXT,
+          "level" TEXT NOT NULL DEFAULT 'error',
+          "source" TEXT NOT NULL DEFAULT 'mobile',
+          "event" TEXT,
+          "message" TEXT NOT NULL,
+          "stack" TEXT,
+          "route" TEXT,
+          "appVersion" TEXT,
+          "platform" TEXT,
+          "device" JSONB,
+          "context" JSONB,
+          "ip" TEXT,
+          "userAgent" TEXT,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "client_error_logs_pkey" PRIMARY KEY ("id")
+        )`,
+        `CREATE INDEX IF NOT EXISTS "client_error_logs_createdAt_idx" ON "client_error_logs"("createdAt")`,
+        `CREATE INDEX IF NOT EXISTS "client_error_logs_userId_idx" ON "client_error_logs"("userId")`,
+        `CREATE INDEX IF NOT EXISTS "client_error_logs_level_idx" ON "client_error_logs"("level")`,
+        `DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'client_error_logs_userId_fkey'
+          ) THEN
+            ALTER TABLE "client_error_logs"
+            ADD CONSTRAINT "client_error_logs_userId_fkey"
+            FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+          END IF;
+        END $$`,
+      ];
+
+      for (const statement of statements) {
+        await prisma.$executeRawUnsafe(statement);
+      }
+    })().catch((error) => {
+      ensureClientLogTablePromise = undefined;
+      throw error;
+    });
+  }
+
+  await ensureClientLogTablePromise;
+};
+
 const truncate = (value: unknown, maxLength: number): string | undefined => {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
@@ -59,6 +110,8 @@ const getUserIdFromToken = async (req: Request): Promise<string | undefined> => 
 
 export const createClientErrorLog = async (req: Request, res: Response): Promise<void> => {
   try {
+    await ensureClientLogTable();
+
     const message = truncate(req.body?.message, MAX_MESSAGE_LENGTH);
     if (!message) {
       res.status(400).json({ error: 'Mensagem do erro nao informada' });
@@ -122,6 +175,8 @@ export const getClientErrorLogs = async (req: Request, res: Response): Promise<v
   const take = Math.min(Math.max(Number.isFinite(rawLimit) ? rawLimit : 50, 1), 200);
   const level = truncate(req.query.level, 30);
   const userId = truncate(req.query.userId, 80);
+
+  await ensureClientLogTable();
 
   const logs = await prisma.clientErrorLog.findMany({
     where: {

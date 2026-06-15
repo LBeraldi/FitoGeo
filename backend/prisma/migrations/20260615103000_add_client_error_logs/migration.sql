@@ -1,5 +1,5 @@
 -- CreateTable
-CREATE TABLE "client_error_logs" (
+CREATE TABLE IF NOT EXISTS "client_error_logs" (
     "id" TEXT NOT NULL,
     "userId" TEXT,
     "level" TEXT NOT NULL DEFAULT 'error',
@@ -20,13 +20,22 @@ CREATE TABLE "client_error_logs" (
 );
 
 -- CreateIndex
-CREATE INDEX "client_error_logs_createdAt_idx" ON "client_error_logs"("createdAt");
+CREATE INDEX IF NOT EXISTS "client_error_logs_createdAt_idx" ON "client_error_logs"("createdAt");
 
 -- CreateIndex
-CREATE INDEX "client_error_logs_userId_idx" ON "client_error_logs"("userId");
+CREATE INDEX IF NOT EXISTS "client_error_logs_userId_idx" ON "client_error_logs"("userId");
 
 -- CreateIndex
-CREATE INDEX "client_error_logs_level_idx" ON "client_error_logs"("level");
+CREATE INDEX IF NOT EXISTS "client_error_logs_level_idx" ON "client_error_logs"("level");
 
 -- AddForeignKey
-ALTER TABLE "client_error_logs" ADD CONSTRAINT "client_error_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'client_error_logs_userId_fkey'
+    ) THEN
+        ALTER TABLE "client_error_logs"
+        ADD CONSTRAINT "client_error_logs_userId_fkey"
+        FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+    END IF;
+END $$;

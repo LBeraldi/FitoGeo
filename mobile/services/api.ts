@@ -24,6 +24,9 @@ const friendlyApiMessage = (error: any): string => {
   }
 
   if (error.response.status === 401) return 'Sua sessão expirou. Entre novamente.';
+  if (error.response.status === 502 || error.response.status === 504) {
+    return 'O servidor esta online, mas nao conseguiu concluir a operacao agora. Verifique o banco de dados da API e tente novamente.';
+  }
   if (error.response.status === 413)
     return 'A imagem está grande demais. Tente uma foto menor ou mais comprimida.';
   if (error.response.status >= 500) {
@@ -89,7 +92,7 @@ export const identificationApi = {
   identify: (formData: FormData) =>
     api.post('/identifications', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 60000,
+      timeout: 120000,
     }),
   getAll: (params?: { page?: number; limit?: number; biome?: string; category?: string }) =>
     api.get('/identifications', { params }),
@@ -114,7 +117,7 @@ export const chatApi = {
   sendMessage: (formData: FormData) =>
     api.post('/chat/message', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 60000,
+      timeout: 90000,
     }),
 };
 

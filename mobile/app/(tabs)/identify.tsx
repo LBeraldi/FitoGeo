@@ -18,7 +18,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../../constants/colors';
 import { useBiomeStore } from '../../stores/biome.store';
-import { useAuthStore } from '../../stores/auth.store';
 import { identificationApi } from '../../services/api';
 import { reportCaughtError } from '../../services/error-logging';
 import { generateIdentificationPdf } from '../../services/species-report';
@@ -86,7 +85,6 @@ const { width } = Dimensions.get('window');
 
 export default function IdentifyScreen() {
   const { currentBiome, coordinates, state, locationSource } = useBiomeStore();
-  const { token, loginAsGuest } = useAuthStore();
   const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -165,7 +163,6 @@ export default function IdentifyScreen() {
     if (selectedImages.length === 0) return;
     setIsLoading(true);
     try {
-      if (!token) await loginAsGuest();
       const formData = new FormData();
       for (const [index, image] of selectedImages.entries()) {
         const uploadUri = await prepareImageForUpload(image.uri);
@@ -277,6 +274,7 @@ export default function IdentifyScreen() {
   const categoryColor = result
     ? (Colors.categories as Record<string, string>)[result.result.category] || Colors.primary
     : Colors.primary;
+  const identificationSaved = Boolean(result?.identification?.id) && result?.meta?.saved !== false;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -667,61 +665,73 @@ export default function IdentifyScreen() {
               )}
 
               {/* Feedback */}
-              <View style={styles.feedbackBox}>
-                <Text style={styles.feedbackTitle}>Este resultado foi preciso?</Text>
-                {feedbackSent ? (
-                  <View style={styles.feedbackDone}>
-                    <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
-                    <Text style={styles.feedbackDoneText}>Feedback registrado. Obrigado!</Text>
-                  </View>
-                ) : (
-                  <View style={styles.feedbackBtns}>
-                    {[
-                      {
-                        verdict: 'confirmed' as const,
-                        label: 'Correto',
-                        icon: 'checkmark-circle-outline' as const,
-                        color: Colors.success,
-                      },
-                      {
-                        verdict: 'unsure' as const,
-                        label: 'Incerto',
-                        icon: 'help-circle-outline' as const,
-                        color: Colors.warning,
-                      },
-                      {
-                        verdict: 'incorrect' as const,
-                        label: 'Incorreto',
-                        icon: 'close-circle-outline' as const,
-                        color: Colors.error,
-                      },
-                    ].map((fb) => (
-                      <TouchableOpacity
-                        key={fb.verdict}
-                        style={[styles.feedbackBtn, { borderColor: `${fb.color}50` }]}
-                        onPress={() => submitFeedback(fb.verdict)}
-                        activeOpacity={0.75}
-                      >
-                        <Ionicons name={fb.icon} size={17} color={fb.color} />
-                        <Text style={[styles.feedbackBtnText, { color: fb.color }]}>
-                          {fb.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
+              {identificationSaved ? (
+                <View style={styles.feedbackBox}>
+                  <Text style={styles.feedbackTitle}>Este resultado foi preciso?</Text>
+                  {feedbackSent ? (
+                    <View style={styles.feedbackDone}>
+                      <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
+                      <Text style={styles.feedbackDoneText}>Feedback registrado. Obrigado!</Text>
+                    </View>
+                  ) : (
+                    <View style={styles.feedbackBtns}>
+                      {[
+                        {
+                          verdict: 'confirmed' as const,
+                          label: 'Correto',
+                          icon: 'checkmark-circle-outline' as const,
+                          color: Colors.success,
+                        },
+                        {
+                          verdict: 'unsure' as const,
+                          label: 'Incerto',
+                          icon: 'help-circle-outline' as const,
+                          color: Colors.warning,
+                        },
+                        {
+                          verdict: 'incorrect' as const,
+                          label: 'Incorreto',
+                          icon: 'close-circle-outline' as const,
+                          color: Colors.error,
+                        },
+                      ].map((fb) => (
+                        <TouchableOpacity
+                          key={fb.verdict}
+                          style={[styles.feedbackBtn, { borderColor: `${fb.color}50` }]}
+                          onPress={() => submitFeedback(fb.verdict)}
+                          activeOpacity={0.75}
+                        >
+                          <Ionicons name={fb.icon} size={17} color={fb.color} />
+                          <Text style={[styles.feedbackBtnText, { color: fb.color }]}>
+                            {fb.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              ) : (
+                <View style={styles.temporaryBox}>
+                  <Ionicons name="cloud-offline-outline" size={18} color={Colors.warning} />
+                  <Text style={styles.temporaryText}>
+                    Resultado temporario. A analise foi feita, mas o historico e o feedback ficam
+                    indisponiveis ate o banco responder novamente.
+                  </Text>
+                </View>
+              )}
 
               {/* Action buttons */}
               <View style={styles.resultActions}>
-                <TouchableOpacity
-                  style={styles.actionBtnPrimary}
-                  onPress={() => router.push(`/identification/${result.identification.id}`)}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="document-text-outline" size={16} color="#FFF" />
-                  <Text style={styles.actionBtnPrimaryText}>Ficha completa</Text>
-                </TouchableOpacity>
+                {identificationSaved && (
+                  <TouchableOpacity
+                    style={styles.actionBtnPrimary}
+                    onPress={() => router.push(`/identification/${result.identification.id}`)}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons name="document-text-outline" size={16} color="#FFF" />
+                    <Text style={styles.actionBtnPrimaryText}>Ficha completa</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={styles.actionBtnSecondary}
                   onPress={handlePdf}
@@ -1237,6 +1247,23 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   feedbackBtnText: { fontSize: 11, fontWeight: '700' },
+  temporaryBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 20,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: Colors.warningTint,
+    borderWidth: 1,
+    borderColor: `${Colors.warning}30`,
+  },
+  temporaryText: {
+    flex: 1,
+    fontSize: 12,
+    color: Colors.textSecondary,
+    lineHeight: 19,
+  },
 
   // Action buttons
   resultActions: { flexDirection: 'row', gap: 10, marginTop: 18 },

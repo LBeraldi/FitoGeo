@@ -44,3 +44,33 @@ export const authenticate = async (
     res.status(401).json({ error: 'Token inválido ou expirado' });
   }
 };
+
+export const authenticateOptional = async (
+  req: AuthRequest,
+  _res: Response,
+  next: NextFunction
+): Promise<void> => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+
+  if (!token || !process.env.JWT_SECRET) {
+    next();
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET) as {
+      id: string;
+      email: string;
+    };
+
+    req.user = {
+      id: decoded.id,
+      email: decoded.email,
+      mode: 'OWNER',
+    };
+  } catch {
+    // Identificacao publica deve continuar mesmo com token antigo/invalido.
+  }
+
+  next();
+};

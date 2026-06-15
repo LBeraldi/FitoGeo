@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/database';
 
@@ -89,6 +90,11 @@ const toSafeJson = (value: unknown): Prisma.InputJsonValue | undefined => {
   }
 };
 
+const stringifyJson = (value: Prisma.InputJsonValue | undefined): string | null => {
+  if (value === undefined) return null;
+  return JSON.stringify(value);
+};
+
 const getUserIdFromToken = async (req: Request): Promise<string | undefined> => {
   const token = req.headers.authorization?.replace('Bearer ', '').trim();
   if (!token || !process.env.JWT_SECRET) return undefined;
@@ -122,33 +128,39 @@ export const createClientErrorLog = async (req: Request, res: Response): Promise
     const level = truncate(req.body?.level, 30) || 'error';
     const source = truncate(req.body?.source, 50) || 'mobile';
     const event = truncate(req.body?.event, 120);
+    const logId = randomUUID();
 
-    const log = await prisma.clientErrorLog.create({
-      data: {
-        userId,
-        level,
-        source,
-        event,
-        message,
-        stack: truncate(req.body?.stack, MAX_STACK_LENGTH),
-        route: truncate(req.body?.route, MAX_ROUTE_LENGTH),
-        appVersion: truncate(req.body?.appVersion, 80),
-        platform: truncate(req.body?.platform, 80),
-        device: toSafeJson(req.body?.device),
-        context: toSafeJson(req.body?.context),
-        ip: truncate(req.ip || req.socket.remoteAddress, 80),
-        userAgent: truncate(req.get('user-agent'), 300),
-      },
-      select: { id: true },
-    });
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "client_error_logs" (
+        "id", "userId", "level", "source", "event", "message", "stack", "route",
+        "appVersion", "platform", "device", "context", "ip", "userAgent"
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10, $11::jsonb, $12::jsonb, $13, $14
+      )`,
+      logId,
+      userId || null,
+      level,
+      source,
+      event || null,
+      message,
+      truncate(req.body?.stack, MAX_STACK_LENGTH) || null,
+      truncate(req.body?.route, MAX_ROUTE_LENGTH) || null,
+      truncate(req.body?.appVersion, 80) || null,
+      truncate(req.body?.platform, 80) || null,
+      stringifyJson(toSafeJson(req.body?.device)),
+      stringifyJson(toSafeJson(req.body?.context)),
+      truncate(req.ip || req.socket.remoteAddress, 80) || null,
+      truncate(req.get('user-agent'), 300) || null
+    );
 
     console.error(`[ClientLog:${level}] ${event || 'mobile_error'} - ${message}`, {
-      id: log.id,
+      id: logId,
       userId,
       source,
     });
 
-    res.status(201).json({ id: log.id });
+    res.status(201).json({ id: logId });
   } catch (error) {
     console.error('[ClientLog] Falha ao salvar log', error);
     res.status(500).json({ error: 'Nao foi possivel salvar o log do cliente' });
@@ -178,23 +190,35 @@ export const getClientErrorLogs = async (req: Request, res: Response): Promise<v
 
   await ensureClientLogTable();
 
-  const logs = await prisma.clientErrorLog.findMany({
-    where: {
-      ...(level ? { level } : {}),
-      ...(userId ? { userId } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take,
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-        },
-      },
-    },
-  });
+  const params: unknown[] = [];
+  const filters: string[] = [];
+
+  if (level) {
+    params.push(level);
+    filters.push(`l."level" = $${params.length}`);
+  }
+
+  if (userId) {
+    params.push(userId);
+    filters.push(`l."userId" = $${params.length}`);
+  }
+
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const logs = await prisma.$queryRawUnsafe(
+    `SELECT
+      l.*,
+      CASE WHEN u."id" IS NULL THEN NULL ELSE jsonb_build_object(
+        'id', u."id",
+        'name', u."name",
+        'email', u."email"
+      ) END AS "user"
+    FROM "client_error_logs" l
+    LEFT JOIN "users" u ON u."id" = l."userId"
+    ${where}
+    ORDER BY l."createdAt" DESC
+    LIMIT ${take}`,
+    ...params
+  );
 
   res.json({ logs });
 };

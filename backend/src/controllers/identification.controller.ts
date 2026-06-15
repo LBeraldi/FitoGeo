@@ -118,6 +118,26 @@ const getIdentificationErrorStatus = (message: string): number => {
 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const IDENTIFICATION_SAVE_TIMEOUT_MS = 4000;
+
+const withTimeout = async <T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  message: string
+): Promise<T> => {
+  let timeout: NodeJS.Timeout | undefined;
+
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(message)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+};
 
 const readFileWithRetry = async (filePath: string): Promise<Buffer> => {
   let lastError: unknown;
@@ -192,7 +212,7 @@ export const identifySpecies = async (req: AuthRequest, res: Response): Promise<
   const imageSources = normalizeImageSources(req.body.imageSources, imageFiles.length);
   const locationPolicy = getLocationPolicy({ imageSources, latitude, longitude, locationSource });
   const biomeForAnalysis = locationPolicy.useLocation && biome ? String(biome) : null;
-  const userMode = req.user!.mode;
+  const userMode = req.user?.mode || 'OWNER';
 
   try {
     await normalizeUploadedImages(imageFiles);
@@ -205,36 +225,63 @@ export const identifySpecies = async (req: AuthRequest, res: Response): Promise<
     });
 
     const imageUrls = imageFiles.map((file) => `/uploads/${path.basename(file.path)}`);
+    const conservationStatus = mapIucnToConservationStatus(result.iucnCategory) as any;
+    const identificationData = {
+      imageUrl: imageUrls[0],
+      imageUrls,
+      imageSources,
+      latitude: locationPolicy.useLocation ? locationPolicy.latitude : null,
+      longitude: locationPolicy.useLocation ? locationPolicy.longitude : null,
+      stateCode: locationPolicy.useLocation ? stateCode || null : null,
+      stateName: locationPolicy.useLocation ? stateName || null : null,
+      locationSource: locationPolicy.storedSource,
+      locationUsed: locationPolicy.useLocation,
+      biome: biomeForAnalysis,
+      commonName: result.commonName,
+      scientificName: result.scientificName,
+      family: result.family || null,
+      category: result.category,
+      confidence: result.confidence,
+      conservationStatus,
+      iucnCategory: result.iucnCategory || null,
+      description: result.description,
+      characteristics: result.characteristics,
+      distribution: result.distribution,
+      managementInfo: result.managementInfo || null,
+      similarSpecies: result.similarSpecies,
+      sources: result.sources,
+      propertyId: propertyId || null,
+    };
 
-    const identification = await prisma.identification.create({
-      data: {
-        userId: req.user!.id,
-        imageUrl: imageUrls[0],
-        imageUrls,
-        imageSources,
-        latitude: locationPolicy.useLocation ? locationPolicy.latitude : null,
-        longitude: locationPolicy.useLocation ? locationPolicy.longitude : null,
-        stateCode: locationPolicy.useLocation ? stateCode || null : null,
-        stateName: locationPolicy.useLocation ? stateName || null : null,
-        locationSource: locationPolicy.storedSource,
-        locationUsed: locationPolicy.useLocation,
-        biome: biomeForAnalysis,
-        commonName: result.commonName,
-        scientificName: result.scientificName,
-        family: result.family || null,
-        category: result.category,
-        confidence: result.confidence,
-        conservationStatus: mapIucnToConservationStatus(result.iucnCategory) as any,
-        iucnCategory: result.iucnCategory || null,
-        description: result.description,
-        characteristics: result.characteristics,
-        distribution: result.distribution,
-        managementInfo: result.managementInfo || null,
-        similarSpecies: result.similarSpecies,
-        sources: result.sources,
-        propertyId: propertyId || null,
-      },
-    });
+    let identification: Record<string, unknown> = {
+      id: null,
+      userId: req.user?.id || null,
+      ...identificationData,
+      createdAt: new Date().toISOString(),
+    };
+    let saved = false;
+    let saveError: string | null = null;
+
+    if (req.user?.id) {
+      try {
+        const savePromise = prisma.identification.create({
+          data: {
+            userId: req.user.id,
+            ...identificationData,
+          },
+        });
+
+        identification = await withTimeout(
+          savePromise,
+          IDENTIFICATION_SAVE_TIMEOUT_MS,
+          'Salvamento no historico demorou demais'
+        );
+        saved = true;
+      } catch (error) {
+        saveError = error instanceof Error ? error.message : 'Nao foi possivel salvar no historico';
+        console.error('[Identification] Analysis completed, but saving failed:', error);
+      }
+    }
 
     res.status(201).json({
       identification,
@@ -243,6 +290,9 @@ export const identifySpecies = async (req: AuthRequest, res: Response): Promise<
         imageSources,
         locationUsed: locationPolicy.useLocation,
         locationSource: locationPolicy.storedSource,
+        saved,
+        temporary: !saved,
+        saveError,
       },
     });
   } catch (error) {

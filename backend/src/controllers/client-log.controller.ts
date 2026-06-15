@@ -162,7 +162,12 @@ export const createClientErrorLog = async (req: Request, res: Response): Promise
 
     res.status(201).json({ id: logId });
   } catch (error) {
-    console.error('[ClientLog] Falha ao salvar log', error);
+    console.error('[ClientLog] Falha ao salvar log', {
+      error,
+      payload: req.body,
+      userAgent: req.get('user-agent'),
+      ip: req.ip || req.socket.remoteAddress,
+    });
     const detail = error instanceof Error ? error.message : String(error);
     res.status(500).json({
       error: 'Nao foi possivel salvar o log do cliente',

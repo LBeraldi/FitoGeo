@@ -24,7 +24,8 @@ const friendlyApiMessage = (error: any): string => {
   }
 
   if (error.response.status === 401) return 'Sua sessão expirou. Entre novamente.';
-  if (error.response.status === 413) return 'A imagem está grande demais. Tente uma foto menor ou mais comprimida.';
+  if (error.response.status === 413)
+    return 'A imagem está grande demais. Tente uma foto menor ou mais comprimida.';
   if (error.response.status >= 500) {
     return 'O servidor não conseguiu concluir a análise agora. Tente novamente em alguns instantes.';
   }
@@ -68,19 +69,16 @@ api.interceptors.response.use(
 export const authApi = {
   register: (data: { name: string; email: string; password: string; mode: string }) =>
     api.post('/auth/register', data),
-  login: (data: { email: string; password: string }) =>
-    api.post('/auth/login', data),
+  login: (data: { email: string; password: string }) => api.post('/auth/login', data),
   googleLogin: (data: { idToken: string; mode?: 'OWNER' | 'AGRONOMIST' }) =>
     api.post('/auth/google', data),
   getProfile: () => api.get('/auth/profile'),
-  updateProfile: (data: { name?: string; mode?: string }) =>
-    api.patch('/auth/profile', data),
+  updateProfile: (data: { name?: string; mode?: string }) => api.patch('/auth/profile', data),
 };
 
 // Biomes
 export const biomeApi = {
-  detect: (lat: number, lon: number) =>
-    api.get('/biomes/detect', { params: { lat, lon } }),
+  detect: (lat: number, lon: number) => api.get('/biomes/detect', { params: { lat, lon } }),
   detectFromIp: () => api.get('/biomes/detect-ip'),
   getAll: () => api.get('/biomes'),
   getByName: (name: string) => api.get(`/biomes/${encodeURIComponent(name)}`),
@@ -98,15 +96,18 @@ export const identificationApi = {
   getById: (id: string) => api.get(`/identifications/${id}`),
   feedback: (
     id: string,
-    data: { verdict: 'confirmed' | 'incorrect' | 'unsure'; reason?: string; notes?: string }
+    data: {
+      verdict: 'confirmed' | 'incorrect' | 'unsure';
+      reason?: string;
+      notes?: string;
+    }
   ) => api.post(`/identifications/${id}/feedback`, data),
   delete: (id: string) => api.delete(`/identifications/${id}`),
 };
 
 // Chat
 export const chatApi = {
-  createSession: (data: { biome?: string; title?: string }) =>
-    api.post('/chat/sessions', data),
+  createSession: (data: { biome?: string; title?: string }) => api.post('/chat/sessions', data),
   getSessions: () => api.get('/chat/sessions'),
   getSession: (id: string) => api.get(`/chat/sessions/${id}`),
   deleteSession: (id: string) => api.delete(`/chat/sessions/${id}`),
@@ -119,13 +120,11 @@ export const chatApi = {
 
 // Legislation
 export const legislationApi = {
-  getByBiome: (biome: string) =>
-    api.get(`/legislation/${encodeURIComponent(biome)}`),
+  getByBiome: (biome: string) => api.get(`/legislation/${encodeURIComponent(biome)}`),
   getLicensingByState: (stateCode: string) =>
     api.get(`/legislation/licensing/${encodeURIComponent(stateCode)}`),
   getAll: () => api.get('/legislation'),
-  search: (q: string, biome?: string) =>
-    api.get('/legislation/search', { params: { q, biome } }),
+  search: (q: string, biome?: string) => api.get('/legislation/search', { params: { q, biome } }),
 };
 
 export default api;

@@ -8,6 +8,8 @@ const MAX_MESSAGE_LENGTH = 2000;
 const MAX_STACK_LENGTH = 12000;
 const MAX_ROUTE_LENGTH = 300;
 const MAX_JSON_LENGTH = 12000;
+const EXPOSE_CLIENT_LOG_ERRORS =
+  process.env.NODE_ENV !== 'production' || process.env.CLIENT_LOG_EXPOSE_ERRORS === 'true';
 
 let ensureClientLogTablePromise: Promise<void> | undefined;
 
@@ -100,7 +102,9 @@ const getUserIdFromToken = async (req: Request): Promise<string | undefined> => 
   if (!token || !process.env.JWT_SECRET) return undefined;
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET) as { id?: string };
+    const decoded = jwt.verify(token, process.env.JWT_SECRET) as {
+      id?: string;
+    };
     if (!decoded.id) return undefined;
 
     const user = await prisma.user.findUnique({
@@ -171,8 +175,12 @@ export const createClientErrorLog = async (req: Request, res: Response): Promise
     const detail = error instanceof Error ? error.message : String(error);
     res.status(500).json({
       error: 'Nao foi possivel salvar o log do cliente',
-      detail: detail.slice(0, 800),
-      code: (error as { code?: string })?.code,
+      ...(EXPOSE_CLIENT_LOG_ERRORS
+        ? {
+            detail: detail.slice(0, 800),
+            code: (error as { code?: string })?.code,
+          }
+        : {}),
     });
   }
 };

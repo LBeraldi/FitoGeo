@@ -1,0 +1,32 @@
+-- CreateTable
+CREATE TABLE "client_error_logs" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT,
+    "level" TEXT NOT NULL DEFAULT 'error',
+    "source" TEXT NOT NULL DEFAULT 'mobile',
+    "event" TEXT,
+    "message" TEXT NOT NULL,
+    "stack" TEXT,
+    "route" TEXT,
+    "appVersion" TEXT,
+    "platform" TEXT,
+    "device" JSONB,
+    "context" JSONB,
+    "ip" TEXT,
+    "userAgent" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "client_error_logs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "client_error_logs_createdAt_idx" ON "client_error_logs"("createdAt");
+
+-- CreateIndex
+CREATE INDEX "client_error_logs_userId_idx" ON "client_error_logs"("userId");
+
+-- CreateIndex
+CREATE INDEX "client_error_logs_level_idx" ON "client_error_logs"("level");
+
+-- AddForeignKey
+ALTER TABLE "client_error_logs" ADD CONSTRAINT "client_error_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;

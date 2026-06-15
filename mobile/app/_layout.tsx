@@ -5,6 +5,7 @@ import { View, ActivityIndicator } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useAuthStore } from '../stores/auth.store';
 import { Colors } from '../constants/colors';
+import { installGlobalErrorHandlers } from '../services/error-logging';
 
 function useAuthRedirect() {
   const { isLoading, isAuthenticated } = useAuthStore();
@@ -29,6 +30,7 @@ export default function RootLayout() {
   const { isLoading, loadStoredAuth } = useAuthStore();
 
   useEffect(() => {
+    installGlobalErrorHandlers();
     loadStoredAuth();
   }, []);
 

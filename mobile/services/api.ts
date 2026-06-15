@@ -1,25 +1,12 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import { API_BASE_URL, API_ORIGIN } from './api-origin';
+import { reportClientError } from './error-logging';
 
-const getDevApiOrigin = () => {
-  const hostUri =
-    Constants.expoConfig?.hostUri ||
-    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost ||
-    (Constants as any).manifest?.debuggerHost;
-
-  const host = hostUri?.split(':')[0];
-  return host ? `http://${host}:3001` : 'http://localhost:3001';
-};
-
-export const API_ORIGIN = __DEV__
-  ? getDevApiOrigin()
-  : 'https://api.geofito.com.br';
-
-const BASE_URL = `${API_ORIGIN}/api`;
+export { API_ORIGIN };
 
 const api = axios.create({
-  baseURL: BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -54,7 +41,26 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    return Promise.reject(new Error(friendlyApiMessage(error)));
+    const message = friendlyApiMessage(error);
+    const method = String(error.config?.method || 'GET').toUpperCase();
+    const route = `${method} ${error.config?.url || 'unknown'}`;
+
+    void reportClientError({
+      level: error.response?.status >= 500 || !error.response ? 'error' : 'warning',
+      event: 'api_request_failed',
+      message,
+      route,
+      stack: error.stack,
+      context: {
+        apiOrigin: API_ORIGIN,
+        status: error.response?.status,
+        code: error.code,
+        response: error.response?.data,
+        params: error.config?.params,
+      },
+    });
+
+    return Promise.reject(new Error(message));
   }
 );
 

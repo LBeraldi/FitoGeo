@@ -8,6 +8,7 @@ import identificationRoutes from './routes/identification.routes';
 import chatRoutes from './routes/chat.routes';
 import biomeRoutes from './routes/biome.routes';
 import legislationRoutes from './routes/legislation.routes';
+import clientLogRoutes from './routes/client-log.routes';
 import { anthropicService } from './services/anthropic.service';
 import { identificationEngineService } from './services/identification-engine.service';
 
@@ -42,6 +43,7 @@ app.use('/api/identifications', identificationRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/biomes', biomeRoutes);
 app.use('/api/legislation', legislationRoutes);
+app.use('/api/client-logs', clientLogRoutes);
 
 app.use((err: Error & { code?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('[GeoFito Error]', err.message);

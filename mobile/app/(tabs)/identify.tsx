@@ -20,6 +20,7 @@ import { Colors } from '../../constants/colors';
 import { useBiomeStore } from '../../stores/biome.store';
 import { useAuthStore } from '../../stores/auth.store';
 import { identificationApi } from '../../services/api';
+import { reportCaughtError } from '../../services/error-logging';
 import { generateIdentificationPdf } from '../../services/species-report';
 import { BIOME_ICONS, CATEGORY_LABELS } from '../../constants/biomes';
 
@@ -92,6 +93,7 @@ export default function IdentifyScreen() {
       Alert.alert('Limite atingido', `Envie no máximo ${MAX_IMAGES} fotos da mesma espécie.`);
       return;
     }
+    try {
     let pickerResult: ImagePicker.ImagePickerResult;
     if (useCamera) {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -115,6 +117,10 @@ export default function IdentifyScreen() {
     }
     if (!pickerResult.canceled) {
       addImages(pickerResult.assets.map((a) => a.uri), useCamera ? 'camera' : 'gallery');
+    }
+    } catch (error) {
+      reportCaughtError(error, 'pick_image_failed', { useCamera, selectedImages: selectedImages.length });
+      Alert.alert('Erro', 'Nao foi possivel selecionar a imagem.');
     }
   };
 
@@ -153,6 +159,12 @@ export default function IdentifyScreen() {
       setResult(data);
       setFeedbackSent(null);
     } catch (error) {
+      reportCaughtError(error, 'identify_species_failed', {
+        selectedImages: selectedImages.length,
+        useLocationForIdentification,
+        biome: currentBiome?.name,
+        stateCode: state?.code,
+      });
       Alert.alert('Erro na identificação', error instanceof Error ? error.message : 'Tente novamente com fotos mais claras.');
     } finally {
       setIsLoading(false);
@@ -174,7 +186,10 @@ export default function IdentifyScreen() {
         stateCode: result.identification.stateCode,
         stateName: result.identification.stateName,
       });
-    } catch {
+    } catch (error) {
+      reportCaughtError(error, 'generate_identification_pdf_failed', {
+        identificationId: result.identification.id,
+      });
       Alert.alert('Erro', 'Não foi possível gerar o PDF.');
     } finally {
       setIsGeneratingPdf(false);
@@ -194,6 +209,10 @@ export default function IdentifyScreen() {
       setFeedbackSent(verdict);
       Alert.alert('Obrigado!', 'Seu feedback ajuda a melhorar a qualidade das identificações.');
     } catch (error) {
+      reportCaughtError(error, 'submit_identification_feedback_failed', {
+        identificationId: result.identification.id,
+        verdict,
+      });
       Alert.alert('Erro', error instanceof Error ? error.message : 'Não foi possível registrar o feedback.');
     }
   };

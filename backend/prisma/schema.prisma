@@ -47,6 +47,7 @@ model User {
   chatSessions    ChatSession[]
   properties      Property[]
   identificationFeedbacks IdentificationFeedback[]
+  clientErrorLogs ClientErrorLog[]
 
   @@map("users")
 }
@@ -187,4 +188,30 @@ model Legislation {
   createdAt   DateTime @default(now())
 
   @@map("legislations")
+}
+
+model ClientErrorLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  level      String   @default("error")
+  source     String   @default("mobile")
+  event      String?
+  message    String
+  stack      String?
+  route      String?
+  appVersion String?
+  platform   String?
+  device     Json?
+  context    Json?
+  ip         String?
+  userAgent  String?
+
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([level])
+  @@map("client_error_logs")
 }

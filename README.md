@@ -316,7 +316,6 @@ Documentos de apoio:
 
 - `docs/DEPLOYMENT.md`: deploy no Render, variaveis de ambiente, logs remotos e APK.
 - `docs/GIT_WORKFLOW.md`: fluxo de branches, commits e validacao.
-- `docs/QGIS_PLUGIN.md`: proposta inicial do plugin QGIS para bacia hidrografica e vazao especifica.
 
 Branches recomendadas:
 

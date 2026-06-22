@@ -63,10 +63,52 @@ Para consultar os logs pelo navegador:
 https://fitogeo.onrender.com/api/client-logs?token=SEU_CLIENT_LOG_ACCESS_TOKEN&limit=50
 ```
 
+Ou pelo helper local:
+
+```powershell
+$env:CLIENT_LOG_ACCESS_TOKEN="token-configurado-no-render"
+.\get-client-logs.ps1 -Limit 50
+```
+
 Se o banco estiver indisponivel, o backend ainda escreve o payload do erro nos logs do Render com o prefixo:
 
 ```text
 [ClientLog]
+```
+
+## Execucao Local Com Logs
+
+Para iniciar o ambiente mobile de desenvolvimento com IP de rede fixado para o Expo e logs locais:
+
+```powershell
+.\stop-fitogeo.ps1
+.\start-fitogeo.ps1
+```
+
+O script inicia o Expo na porta `8082`, define `REACT_NATIVE_PACKAGER_HOSTNAME` com o IP LAN detectado e grava a saida em:
+
+```text
+logs/expo-latest.log
+```
+
+Para rodar tambem Docker e backend local:
+
+```powershell
+.\start-fitogeo.ps1 -WithDocker -UseLocalBackend
+```
+
+Nesse modo, a saida do backend fica em:
+
+```text
+logs/backend-latest.log
+```
+
+Para acompanhar logs:
+
+```powershell
+.\show-fitogeo-logs.ps1
+.\show-fitogeo-logs.ps1 -Follow
+.\show-fitogeo-logs.ps1 -Target all
 ```
 
 ## Mobile

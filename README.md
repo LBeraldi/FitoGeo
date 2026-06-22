@@ -271,12 +271,52 @@ docker compose up -d
 docker compose down
 ```
 
+### Execucao Com Logs Locais
+
+Para evitar QR Code apontando para `127.0.0.1` e para salvar erros do Expo/Metro em arquivo:
+
+```powershell
+.\stop-fitogeo.ps1
+.\start-fitogeo.ps1
+```
+
+O script detecta o IP da rede, define `REACT_NATIVE_PACKAGER_HOSTNAME` e inicia o Expo na porta `8082`.
+
+Logs locais:
+
+```powershell
+.\show-fitogeo-logs.ps1
+.\show-fitogeo-logs.ps1 -Follow
+.\show-fitogeo-logs.ps1 -Target all
+```
+
+Arquivos gerados:
+
+```text
+logs/expo-latest.log
+logs/backend-latest.log
+```
+
+Para usar banco/backend local:
+
+```powershell
+.\start-fitogeo.ps1 -WithDocker -UseLocalBackend
+```
+
+Para consultar logs remotos enviados pelo app:
+
+```powershell
+$env:CLIENT_LOG_ACCESS_TOKEN="token-configurado-no-render"
+.\get-client-logs.ps1 -Limit 50
+```
+
 ## Operacao Do MVP
 
 Documentos de apoio:
 
 - `docs/DEPLOYMENT.md`: deploy no Render, variaveis de ambiente, logs remotos e APK.
 - `docs/GIT_WORKFLOW.md`: fluxo de branches, commits e validacao.
+- `docs/QGIS_PLUGIN.md`: proposta inicial do plugin QGIS para bacia hidrografica e vazao especifica.
 
 Branches recomendadas:
 
